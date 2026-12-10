@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LeetCode Tracker — IT Department | Chennai Institute of Technology</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = { darkMode: 'class' };
+  </script>
+  <link rel="stylesheet" href="/static/css/app.css" />
+  <script src="/static/js/common.js"></script>
+</head>
+<body class="bg-[#F6F8FF] text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col transition-colors antialiased">
+  <nav id="navbar" class="sticky top-0 z-30 bg-white/90 dark:bg-slate-900/90 backdrop-blur-lg border-b border-slate-200/80 dark:border-slate-800 shadow-sm"></nav>
+
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-7 space-y-7 animate-page-enter">
+    <!-- Hero Section -->
+    <section class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-indigo-50 via-white to-amber-50/70 dark:from-slate-900 dark:via-slate-900 dark:to-indigo-950/60 border border-indigo-100 dark:border-slate-800 p-6 sm:p-10 soft-card">
+      <!-- Floating blurred pastel shapes -->
+      <div class="pointer-events-none absolute -top-16 -left-16 w-64 h-64 rounded-full bg-indigo-300/25 dark:bg-indigo-600/15 blur-3xl float-shape-1"></div>
+      <div class="pointer-events-none absolute -bottom-20 -right-12 w-72 h-72 rounded-full bg-amber-300/25 dark:bg-amber-500/10 blur-3xl float-shape-2"></div>
+
+      <div class="relative z-10 max-w-4xl space-y-4">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/90 dark:bg-slate-800 border border-indigo-100 dark:border-slate-700 text-indigo-700 dark:text-indigo-300 text-xs font-bold shadow-sm">
+          <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+          Chennai Institute of Technology &middot; IT Department
+        </div>
+
+        <!-- 3-phrase staggered slogan -->
+        <h1 class="text-2xl sm:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white leading-snug">
+          <span class="slogan-phrase slogan-1">Think Yourself</span>
+          <span class="slogan-phrase slogan-1 text-indigo-400 mx-2">|</span>
+          <span class="slogan-phrase slogan-2 text-indigo-600 dark:text-indigo-400">Code Yourself</span>
+          <span class="slogan-phrase slogan-2 text-indigo-400 mx-2">|</span>
+          <span class="slogan-phrase slogan-3 text-amber-600 dark:text-amber-400">Improve Yourself</span>
+        </h1>
+
+        <!-- Siragu Tagline + Logo -->
+        <div class="flex flex-wrap items-center gap-3 pt-1">
+          <img
+            src="/static/images/siragu-logo.png"
+            alt="Siragu"
+            class="h-8 w-8 rounded-lg object-cover border border-slate-200 dark:border-slate-700 shadow-sm"
+            onerror="this.style.display='none'"
+          />
+          <span class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300 text-xs font-bold border border-amber-200 dark:border-amber-800">
+            Siragu
+          </span>
+          <span id="siragu-slogan-text" class="text-sm sm:text-base font-medium text-slate-600 dark:text-slate-300">
+            Loading...
+          </span>
+        </div>
+      </div>
+    </section>
+
+    <div id="error-banner" class="hidden p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-sm"></div>
+
+    <!-- Compact Row of 4 Number Cards -->
+    <section id="stat-cards" class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="h-28 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 animate-pulse"></div>
+      <div class="h-28 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 animate-pulse"></div>
+      <div class="h-28 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 animate-pulse"></div>
+      <div class="h-28 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 animate-pulse"></div>
+    </section>
+
+    <!-- Two Large Year Top-3 Cards -->
+    <section class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <!-- 2nd Year Card -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 soft-card card-lift overflow-hidden flex flex-col justify-between stagger-item" style="--i: 1">
+        <div>
+          <div class="p-5 sm:p-6 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3 bg-gradient-to-r from-indigo-50/60 to-transparent dark:from-indigo-950/30">
+            <div>
+              <span class="text-[11px] font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">This Week</span>
+              <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white">2nd Year Top Performers</h2>
+            </div>
+            <a href="/year/2" class="btn-ripple shrink-0 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm transition">
+              View full Top 10 &rarr;
+            </a>
+          </div>
+          <div id="year2-top3" class="p-5 space-y-3">
+            <div class="h-16 rounded-xl bg-slate-100 dark:bg-slate-800 animate-pulse"></div>
+            <div class="h-16 rounded-xl bg-slate-100 dark:bg-slate-800 animate-pulse"></div>
+            <div class="h-16 rounded-xl bg-slate-100 dark:bg-slate-800 animate-pulse"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3rd Year Card -->
+      <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 soft-card card-lift overflow-hidden flex flex-col justify-between stagger-item" style="--i: 2">
+        <div>
+          <div class="p-5 sm:p-6 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3 bg-gradient-to-r from-amber-50/70 to-transparent dark:from-amber-950/20">
+            <div>
+              <span class="text-[11px] font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">This Week</span>
+              <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white">3rd Year Top Performers</h2>
+            </div>
+            <a href="/year/3" class="btn-ripple shrink-0 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm transition">
+              View full Top 10 &rarr;
+            </a>
+          </div>
+          <div id="year3-top3" class="p-5 space-y-3">
+            <div class="h-16 rounded-xl bg-slate-100 dark:bg-slate-800 animate-pulse"></div>
+            <div class="h-16 rounded-xl bg-slate-100 dark:bg-slate-800 animate-pulse"></div>
+            <div class="h-16 rounded-xl bg-slate-100 dark:bg-slate-800 animate-pulse"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer id="app-footer" class="border-t border-slate-200/80 dark:border-slate-800 bg-white/70 dark:bg-slate-900/70"></footer>
+
+  <script src="/static/js/dashboard.js"></script>
+</body>
+</html>

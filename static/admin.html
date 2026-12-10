@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin — LeetCode Tracker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="/static/css/app.css" />
+  <script>
+    tailwind.config = { darkMode: 'class' };
+  </script>
+  <script src="/static/js/common.js"></script>
+</head>
+<body class="bg-[#F6F8FF] text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col transition-colors antialiased">
+  <nav id="navbar" class="sticky top-0 z-30 bg-white/90 dark:bg-slate-900/90 backdrop-blur-lg border-b border-slate-200/80 dark:border-slate-800 shadow-sm"></nav>
+
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-7 space-y-6 animate-page-enter">
+    <div class="flex items-center justify-between">
+      <div>
+        <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">Admin Console</h1>
+        <p class="text-sm text-slate-500 dark:text-slate-400">Roster management, live refresh control, profile errors, and scheduler settings</p>
+      </div>
+      <button id="logout-btn" onclick="logoutAdmin()" class="hidden px-3.5 py-2 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-xs font-semibold hover:bg-slate-100 transition">
+        Sign out
+      </button>
+    </div>
+
+    <!-- Login Card -->
+    <section id="login-card" class="max-w-md mx-auto mt-8 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-7 soft-card animate-page-enter">
+      <div class="w-11 h-11 rounded-2xl bg-indigo-600 text-white flex items-center justify-center font-bold mb-4 shadow-md shadow-indigo-600/20">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+      </div>
+      <h2 class="text-xl font-bold">Admin Sign In</h2>
+      <p class="text-xs text-slate-500 dark:text-slate-400 mt-1 mb-5">Enter the <code class="font-mono">ADMIN_PASSWORD</code> configured in your environment.</p>
+      <div id="login-error" class="hidden mb-3 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-600 text-xs"></div>
+      <form onsubmit="handleLogin(event)" class="space-y-4">
+        <input
+          id="admin-password"
+          type="password"
+          required
+          placeholder="Admin password"
+          class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+        />
+        <button type="submit" class="btn-ripple w-full py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm transition">
+          Sign In
+        </button>
+      </form>
+    </section>
+
+    <!-- Admin Panel with Tabs -->
+    <div id="admin-panel" class="hidden space-y-6 animate-page-enter">
+      <div class="flex flex-wrap gap-2 bg-white dark:bg-slate-900 p-1.5 rounded-2xl border border-slate-200/80 dark:border-slate-800 soft-card w-fit">
+        <button onclick="switchTab('upload')" data-tab="upload" class="tab-btn px-4 py-2 rounded-xl text-xs font-semibold transition">Roster Upload</button>
+        <button onclick="switchTab('refresh')" data-tab="refresh" class="tab-btn px-4 py-2 rounded-xl text-xs font-semibold transition">Refresh Control</button>
+        <button onclick="switchTab('errors')" data-tab="errors" class="tab-btn px-4 py-2 rounded-xl text-xs font-semibold transition">Errors <span id="tab-error-count" class="ml-1 px-1.5 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[10px]">0</span></button>
+        <button onclick="switchTab('settings')" data-tab="settings" class="tab-btn px-4 py-2 rounded-xl text-xs font-semibold transition">Settings</button>
+      </div>
+
+      <!-- TAB 1: Roster Upload -->
+      <section id="tab-upload" class="tab-panel space-y-5">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-6 soft-card space-y-4">
+          <div>
+            <h2 class="text-lg font-bold">Upload Student Roster (CSV)</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400">Headers: <code class="font-mono">name,register_number,year,section,leetcode_username</code>. Automatically strips URLs, spaces, and <code class="font-mono">@</code>.</p>
+          </div>
+
+          <div
+            id="drop-zone"
+            ondragover="handleDragOver(event)"
+            ondragleave="handleDragLeave(event)"
+            ondrop="handleDrop(event)"
+            onclick="document.getElementById('csv-file').click()"
+            class="border-2 border-dashed border-slate-300 dark:border-slate-700 hover:border-indigo-500 rounded-2xl p-8 text-center cursor-pointer transition bg-slate-50/70 dark:bg-slate-800/30"
+          >
+            <input id="csv-file" type="file" accept=".csv" class="hidden" onchange="handleFileSelected(this.files[0])" />
+            <svg class="w-8 h-8 mx-auto text-indigo-500 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/></svg>
+            <p class="text-sm font-semibold">Drag &amp; drop your CSV file here, or click to browse</p>
+            <p id="selected-file-name" class="text-xs text-slate-500 mt-1">No file selected</p>
+          </div>
+
+          <div id="csv-preview-wrap" class="hidden space-y-3">
+            <div class="flex items-center justify-between">
+              <div id="csv-preview-summary" class="text-xs font-semibold"></div>
+              <button id="upload-confirm-btn" onclick="submitCleanedCsv()" class="btn-ripple px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm transition">
+                Import Valid Rows
+              </button>
+            </div>
+            <div class="max-h-72 overflow-y-auto rounded-xl border border-slate-200 dark:border-slate-800">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead class="sticky top-0 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                  <tr>
+                    <th class="py-2 px-3">Valid</th>
+                    <th class="py-2 px-3">Name</th>
+                    <th class="py-2 px-3">Reg No</th>
+                    <th class="py-2 px-3">Year / Sec</th>
+                    <th class="py-2 px-3">Cleaned Username</th>
+                    <th class="py-2 px-3">Note</th>
+                  </tr>
+                </thead>
+                <tbody id="csv-preview-tbody" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: Refresh Control -->
+      <section id="tab-refresh" class="tab-panel hidden space-y-5">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-6 soft-card space-y-4">
+            <div class="flex items-center justify-between">
+              <h2 class="text-lg font-bold">Manual &amp; Scheduled Sync</h2>
+              <span id="fetch-running-badge" class="hidden px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 animate-pulse">Running</span>
+            </div>
+            <div id="run-status-details" class="text-sm space-y-1.5 text-slate-600 dark:text-slate-300">Loading...</div>
+            <div class="flex flex-wrap gap-2 pt-2">
+              <button id="refresh-btn" onclick="triggerAdminRefresh()" class="btn-ripple px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm transition disabled:opacity-50">
+                Refresh All Now
+              </button>
+              <button id="clear-demo-btn" onclick="clearDemoData()" class="hidden px-4 py-2 rounded-xl border border-rose-200 text-rose-600 hover:bg-rose-50 text-xs font-semibold transition">
+                Delete Demo Data
+              </button>
+            </div>
+          </div>
+
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-6 soft-card space-y-3">
+            <h2 class="text-lg font-bold">Recent Fetch Runs</h2>
+            <div id="recent-runs-list" class="space-y-2 max-h-60 overflow-y-auto text-xs"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: Errors -->
+      <section id="tab-errors" class="tab-panel hidden bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 soft-card overflow-hidden">
+        <div class="p-5 border-b border-slate-200/80 dark:border-slate-800">
+          <h2 class="text-lg font-bold">Invalid / Private / Error Profiles</h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Click any row to open the student drawer</p>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr class="text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-800/50 border-b border-slate-200/80 dark:border-slate-800">
+                <th class="py-3 px-4">Student</th>
+                <th class="py-3 px-4">Year / Sec</th>
+                <th class="py-3 px-4">Username</th>
+                <th class="py-3 px-4">Status</th>
+                <th class="py-3 px-4">Detail</th>
+              </tr>
+            </thead>
+            <tbody id="errors-tbody" class="divide-y divide-slate-100 dark:divide-slate-800"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- TAB 4: Settings -->
+      <section id="tab-settings" class="tab-panel hidden max-w-xl bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 p-6 soft-card space-y-4">
+        <div>
+          <h2 class="text-lg font-bold">Scheduler &amp; Cooldown Settings</h2>
+          <p class="text-xs text-slate-500 dark:text-slate-400">Changes take effect immediately without restarting the server.</p>
+        </div>
+        <form onsubmit="saveSettings(event)" class="space-y-4">
+          <div>
+            <label class="block text-xs font-semibold mb-1">Auto-Refresh Interval (minutes)</label>
+            <input id="setting-interval" type="number" min="1" max="1440" required class="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold mb-1">Manual Refresh Cooldown (minutes)</label>
+            <input id="setting-cooldown" type="number" min="0" max="120" required class="w-full px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm" />
+          </div>
+          <button type="submit" class="btn-ripple px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-sm transition">
+            Save &amp; Reschedule
+          </button>
+        </form>
+      </section>
+    </div>
+  </main>
+
+  <footer id="app-footer" class="border-t border-slate-200/80 dark:border-slate-800 bg-white/70 dark:bg-slate-900/70"></footer>
+  <script src="/static/js/admin.js"></script>
+</body>
+</html>

@@ -1,0 +1,140 @@
+/* Light-first SaaS design system, subtle pastel animations, and accessibility */
+:root {
+  --bg-page: #F6F8FF;
+  --card-shadow: 0 4px 20px -2px rgba(30, 41, 59, 0.06), 0 2px 6px -1px rgba(30, 41, 59, 0.03);
+  --card-shadow-hover: 0 12px 28px -4px rgba(79, 70, 229, 0.12), 0 4px 10px -2px rgba(30, 41, 59, 0.05);
+}
+
+html:not(.dark) body {
+  background-color: var(--bg-page);
+}
+
+body {
+  font-family: 'Plus Jakarta Sans', 'Poppins', system-ui, -apple-system, sans-serif;
+}
+
+.soft-card {
+  box-shadow: var(--card-shadow);
+}
+
+.card-lift {
+  transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.22s ease, border-color 0.22s ease;
+}
+
+.card-lift:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--card-shadow-hover);
+}
+
+@keyframes fadeSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-page-enter {
+  animation: fadeSlideUp 0.38s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.stagger-item {
+  opacity: 0;
+  animation: fadeSlideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation-delay: calc(var(--i, 0) * 55ms);
+}
+
+/* Slogan 3-phrase staggered entrance */
+.slogan-phrase {
+  opacity: 0;
+  display: inline-block;
+  animation: fadeSlideUp 0.55s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+.slogan-1 { animation-delay: 80ms; }
+.slogan-2 { animation-delay: 260ms; }
+.slogan-3 { animation-delay: 440ms; }
+
+/* Floating blurred pastel shapes in hero */
+@keyframes floatSlow {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(14px, -12px) scale(1.06); }
+}
+
+@keyframes floatSlowReverse {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(-16px, 10px) scale(1.05); }
+}
+
+.float-shape-1 {
+  animation: floatSlow 9s ease-in-out infinite;
+}
+
+.float-shape-2 {
+  animation: floatSlowReverse 11s ease-in-out infinite;
+}
+
+/* Rank 1 bobbing crown + Top 3 subtle shine */
+@keyframes crownBob {
+  0%, 100% { transform: translateY(0) rotate(-3deg); }
+  50% { transform: translateY(-4px) rotate(3deg); }
+}
+
+.crown-bob {
+  display: inline-block;
+  animation: crownBob 2.4s ease-in-out infinite;
+}
+
+@keyframes shineSweep {
+  0% { background-position: -180% 0; }
+  100% { background-position: 180% 0; }
+}
+
+.top3-shine {
+  position: relative;
+  overflow: hidden;
+}
+
+.top3-shine::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(110deg, transparent 35%, rgba(255, 255, 255, 0.45) 50%, transparent 65%);
+  background-size: 200% 100%;
+  animation: shineSweep 5.5s ease-in-out infinite;
+}
+
+.dark .top3-shine::after {
+  background: linear-gradient(110deg, transparent 35%, rgba(255, 255, 255, 0.08) 50%, transparent 65%);
+  background-size: 200% 100%;
+}
+
+/* Button press ripple */
+.btn-ripple {
+  position: relative;
+  overflow: hidden;
+}
+
+.btn-ripple:active::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.35) 10%, transparent 70%);
+  pointer-events: none;
+}
+
+/* Reduced motion accessibility */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  .stagger-item, .slogan-phrase {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
