@@ -338,6 +338,40 @@ async function submitCleanedCsv() {
   }
 }
 
+async function refreezeLastWeek() {
+  try {
+    const res = await adminFetch("/api/admin/freeze", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ force: true }),
+    });
+    showToast(`Week ${res.week_start}..${res.week_end} re-frozen (${res.results_written || 0} rows).`, "success");
+  } catch (err) {
+    showToast(err.message, "error");
+  }
+}
+
+async function generateAdminReport() {
+  const month = Number(document.getElementById("report-month-picker").value);
+  const year = Number(document.getElementById("report-year-picker").value);
+  const btn = document.getElementById("gen-report-btn");
+  btn.disabled = true;
+  btn.textContent = "Generating...";
+  try {
+    const res = await adminFetch("/api/admin/reports/generate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ year, month, force: true }),
+    });
+    showToast(`Monthly report ${res.month} generated (${res.status}).`, "success");
+  } catch (err) {
+    showToast(err.message, "error");
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Generate / Regenerate Report";
+  }
+}
+
 async function triggerAdminRefresh() {
   try {
     const res = await adminFetch("/api/admin/refresh", { method: "POST" });

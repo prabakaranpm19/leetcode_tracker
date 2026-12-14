@@ -10,7 +10,7 @@ from fastapi.staticfiles import StaticFiles
 
 from app.database import init_db
 from app.routes import admin, public
-from app.scheduler import maybe_trigger_startup_fetch, start_scheduler, stop_scheduler
+from app.scheduler import maybe_trigger_startup_fetch, run_startup_archive_catchup, start_scheduler, stop_scheduler
 
 logging.basicConfig(
     level=logging.INFO,
@@ -23,6 +23,7 @@ STATIC_DIR = Path(__file__).resolve().parent.parent / "static"
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     init_db()
+    run_startup_archive_catchup()
     start_scheduler()
     maybe_trigger_startup_fetch()
     yield
@@ -56,6 +57,11 @@ def serve_dashboard():
 @app.get("/year/{year_num}", include_in_schema=False)
 def serve_year_page(year_num: int):
     return FileResponse(STATIC_DIR / "year.html")
+
+
+@app.get("/reports", include_in_schema=False)
+def serve_reports_page():
+    return FileResponse(STATIC_DIR / "reports.html")
 
 
 @app.get("/students", include_in_schema=False)

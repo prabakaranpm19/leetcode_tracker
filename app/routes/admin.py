@@ -3,7 +3,8 @@
 import csv
 import io
 import re
-from typing import Any, Dict, List
+from datetime import date, datetime, timedelta
+from typing import Any, Dict, List, Optional
 
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
 from pydantic import BaseModel, Field
@@ -15,7 +16,9 @@ from app.auth import create_admin_token, require_admin, verify_password
 from app.config import IST, RUNTIME_SETTINGS
 from app.database import get_db
 from app.fetcher import _fetch_lock, create_and_schedule_fetch_run
+from app.freeze_weeks import backfill_frozen_weeks, freeze_week
 from app.models import FetchRun, Student
+from app.reports import generate_monthly_report
 from app.scheduler import get_next_run_iso, reschedule_fetch_interval
 
 router = APIRouter(prefix="/api/admin", tags=["admin"])
@@ -290,3 +293,51 @@ def admin_clear_demo_data(
         db.delete(s)
     db.commit()
     return {"deleted_demo_students": count}
+
+
+class FreezeWeekRequest(BaseModel):
+    week: Optional[str] = None
+    force: bool = False
+    backfill: bool = False
+
+
+class GenerateReportRequest(BaseModel):
+    year: int = Field(..., ge=2024, le=2100)
+    month: int = Field(..., ge=1, le=12)
+    force: bool = True
+
+
+@router.post("/freeze")
+def admin_freeze_week(
+    body: FreezeWeekRequest,
+    _admin: str = Depends(require_admin),
+    db: Session = Depends(get_db),
+):
+    if body.backfill:
+        outcomes = backfill_frozen_weeks(db, force=body.force)
+        return {"status": "ok", "outcomes": outcomes}
+    try:
+        target = (
+            date.fromisoformat(body.week)
+            if body.week
+            else (datetime.now(IST).date() - timedelta(days=7))
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail="Invalid week date (use YYYY-MM-DD).") from exc
+    return freeze_week(db, target, force=body.force)
+
+
+@router.post("/reports/generate")
+def admin_generate_monthly_report(
+    body: GenerateReportRequest,
+    _admin: str = Depends(require_admin),
+    db: Session = Depends(get_db),
+):
+    month_str = f"{body.year:04d}-{body.month:02d}"
+    report = generate_monthly_report(db, month_str, force=body.force)
+    return {
+        "id": report.id,
+        "month": report.month,
+        "status": report.status,
+        "generated_at": ensure_utc(report.generated_at).astimezone(IST).isoformat(),
+    }

@@ -1,8 +1,11 @@
 """Public API routes for dashboard analytics, year-wise leaderboards, student profiles, and faculty refresh."""
 
+import json
+from pathlib import Path
 from typing import Optional
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, status
+from fastapi.responses import FileResponse
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
@@ -26,7 +29,7 @@ from app.fetcher import (
     get_manual_cooldown_remaining,
     get_run_progress,
 )
-from app.models import FetchRun
+from app.models import FetchRun, MonthlyReport
 
 router = APIRouter(prefix="/api", tags=["public"])
 
@@ -126,9 +129,13 @@ def api_refresh_cancel(
 @router.get("/overview")
 def api_overview(
     year: Optional[int] = Query(None, ge=1, le=5),
+    week: str = Query("current"),
     db: Session = Depends(get_db),
 ):
-    return get_overview(db, year=year)
+    try:
+        return get_overview(db, year=year, week_param=week)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
 @router.get("/leaderboard/weekly")
@@ -191,3 +198,65 @@ async def api_refresh_single_student(student_id: int):
         raise HTTPException(status_code=404, detail=str(exc)) from exc
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@router.get("/reports")
+def api_list_reports(db: Session = Depends(get_db)):
+    rows = db.query(MonthlyReport).order_by(MonthlyReport.month.desc()).all()
+    items = []
+    for r in rows:
+        payload = json.loads(r.json_payload)
+        items.append(
+            {
+                "id": r.id,
+                "month": r.month,
+                "month_label": payload.get("month_label", r.month),
+                "status": r.status,
+                "has_estimated": payload.get("has_estimated", False),
+                "generated_at": ensure_utc(r.generated_at).astimezone(IST).isoformat(),
+                "has_pdf": bool(r.pdf_path and Path(r.pdf_path).exists()),
+                "has_xlsx": bool(r.xlsx_path and Path(r.xlsx_path).exists()),
+            }
+        )
+    return {"reports": items}
+
+
+@router.get("/reports/{month}")
+def api_get_report(month: str, db: Session = Depends(get_db)):
+    row = db.query(MonthlyReport).filter(MonthlyReport.month == month).first()
+    if not row:
+        raise HTTPException(status_code=404, detail="Monthly report not found.")
+    payload = json.loads(row.json_payload)
+    return {
+        "id": row.id,
+        "month": row.month,
+        "status": row.status,
+        "generated_at": ensure_utc(row.generated_at).astimezone(IST).isoformat(),
+        "has_pdf": bool(row.pdf_path and Path(row.pdf_path).exists()),
+        "has_xlsx": bool(row.xlsx_path and Path(row.xlsx_path).exists()),
+        "report": payload,
+    }
+
+
+@router.get("/reports/{month}/pdf")
+def api_download_report_pdf(month: str, db: Session = Depends(get_db)):
+    row = db.query(MonthlyReport).filter(MonthlyReport.month == month).first()
+    if not row or not row.pdf_path or not Path(row.pdf_path).exists():
+        raise HTTPException(status_code=404, detail="PDF report not found.")
+    return FileResponse(
+        path=row.pdf_path,
+        media_type="application/pdf",
+        filename=f"leetcode_report_{month}.pdf",
+    )
+
+
+@router.get("/reports/{month}/xlsx")
+def api_download_report_xlsx(month: str, db: Session = Depends(get_db)):
+    row = db.query(MonthlyReport).filter(MonthlyReport.month == month).first()
+    if not row or not row.xlsx_path or not Path(row.xlsx_path).exists():
+        raise HTTPException(status_code=404, detail="Excel report not found.")
+    return FileResponse(
+        path=row.xlsx_path,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        filename=f"leetcode_report_{month}.xlsx",
+    )

@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Monthly Reports — LeetCode Tracker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = { darkMode: 'class' };
+  </script>
+  <link rel="stylesheet" href="/static/css/app.css" />
+  <script src="/static/js/common.js"></script>
+</head>
+<body class="bg-[#F6F8FF] text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col transition-colors antialiased">
+  <nav id="navbar" class="sticky top-0 z-30 bg-white/90 dark:bg-slate-900/90 backdrop-blur-lg border-b border-slate-200/80 dark:border-slate-800 shadow-sm"></nav>
+
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-7 space-y-6 animate-page-enter">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div>
+        <div class="text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">Archive</div>
+        <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 dark:text-white">Monthly Reports</h1>
+        <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+          Automated monthly department summaries, weekly toppers, and downloadable PDF &amp; Excel reports.
+        </p>
+      </div>
+      <div id="report-download-actions" class="hidden flex flex-wrap gap-2">
+        <a id="btn-download-pdf" href="#" class="btn-ripple inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-sm transition">
+          Download PDF
+        </a>
+        <a id="btn-download-xlsx" href="#" class="btn-ripple inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition">
+          Download Excel
+        </a>
+      </div>
+    </div>
+
+    <div id="error-banner" class="hidden p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-sm"></div>
+
+    <!-- Months List (newest first) -->
+    <section id="reports-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+      <div class="h-24 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 animate-pulse"></div>
+    </section>
+
+    <!-- Selected Report Web View -->
+    <section id="report-viewer" class="hidden space-y-6">
+      <div id="report-estimated-note" class="hidden p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-medium">
+        Note: Some weeks in this month were estimated from recent submissions.
+      </div>
+
+      <!-- Year Tabs -->
+      <div class="flex items-center justify-between flex-wrap gap-3">
+        <h2 id="report-viewer-title" class="text-xl font-extrabold text-slate-900 dark:text-white">Report Details</h2>
+        <div class="inline-flex gap-1.5 bg-white dark:bg-slate-900 p-1 rounded-2xl border border-slate-200/80 dark:border-slate-800 soft-card">
+          <button onclick="selectReportYear('1')" data-ryear="1" class="ryear-tab px-4 py-1.5 rounded-xl text-xs font-bold transition">1st Year</button>
+          <button onclick="selectReportYear('2')" data-ryear="2" class="ryear-tab px-4 py-1.5 rounded-xl text-xs font-bold transition">2nd Year</button>
+          <button onclick="selectReportYear('3')" data-ryear="3" class="ryear-tab px-4 py-1.5 rounded-xl text-xs font-bold transition">3rd Year</button>
+        </div>
+      </div>
+
+      <div id="report-year-content" class="space-y-6"></div>
+    </section>
+  </main>
+
+  <footer id="footer" class="border-t border-slate-200/80 dark:border-slate-800 bg-white/70 dark:bg-slate-900/70 py-5 mt-8"></footer>
+  <script src="/static/js/reports.js"></script>
+</body>
+</html>
