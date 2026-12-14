@@ -11,7 +11,17 @@ venv/
 data/
 *.db
 *.sqlite
-*.sqlite3
+*.sqlite*
 
-# Logs
+# Logs & Generated Reports
+logs/
 *.log
+reports/
+extraction_report.md
+failed_students.csv
+students*.csv
+needs_review.csv
+*.xlsx
+
+# Node
+node_modules/
