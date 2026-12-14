@@ -8,7 +8,7 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session, joinedload
 
 from app.config import IST, SIRAGU_SLOGAN
-from app.models import AcceptedSubmission, DailySubmission, FetchRun, Snapshot, Student
+from app.models import AcceptedSubmission, DailySubmission, FetchRun, Snapshot, Student, WeeklyResult, WeeklySummary
 
 
 def ensure_utc(dt: datetime) -> datetime:
@@ -204,9 +204,76 @@ def get_weekly_leaderboard(
     year: Optional[int] = None,
     section: Optional[str] = None,
 ) -> Dict[str, Any]:
-    """Compute Top N performers for the requested week (only fetch_status == 'ok')."""
+    """Compute Top N performers for the requested week (only fetch_status == 'ok').
+
+    For past completed weeks that have been frozen in weekly_results, reads directly
+    from the frozen archive so historical rankings never change.
+    """
     monday_date, sunday_date, week_start_utc, week_end_utc = resolve_week_param(week_param)
     prev_mon, prev_sun, prev_start_utc, prev_end_utc = get_week_bounds(monday_date - timedelta(days=7))
+    current_monday, _, _, _ = get_week_bounds(datetime.now(IST).date())
+
+    # Serve frozen archive for completed past weeks when year is specified
+    if monday_date < current_monday and year is not None:
+        is_frozen = (
+            db.query(WeeklySummary.id)
+            .filter(WeeklySummary.week_start == monday_date, WeeklySummary.year == year)
+            .first()
+            is not None
+        )
+        if is_frozen:
+            fq = (
+                db.query(WeeklyResult)
+                .options(joinedload(WeeklyResult.student))
+                .filter(WeeklyResult.week_start == monday_date, WeeklyResult.year == year)
+                .order_by(WeeklyResult.rank_in_year.asc())
+            )
+            if section and section.strip().lower() != "all":
+                fq = fq.filter(func.upper(WeeklyResult.section) == section.strip().upper())
+            frozen_rows = fq.limit(limit).all()
+
+            # Previous week ranks for rank_change badge
+            prev_frozen = (
+                db.query(WeeklyResult)
+                .filter(WeeklyResult.week_start == prev_mon, WeeklyResult.year == year)
+                .all()
+            )
+            prev_rank_by_id = {r.student_id: r.rank_in_year for r in prev_frozen}
+
+            entries = []
+            for idx, wr in enumerate(frozen_rows, start=1):
+                st = wr.student
+                rank_val = wr.rank_in_year if not (section and section.strip().lower() != "all") else idx
+                prev_rank = prev_rank_by_id.get(wr.student_id)
+                rank_change: Any = "NEW" if prev_rank is None else (prev_rank - rank_val)
+                latest_total = st.snapshots[-1].total_solved if (st and st.snapshots) else 0
+                entries.append(
+                    {
+                        "rank": rank_val,
+                        "rank_change": rank_change,
+                        "id": wr.student_id,
+                        "name": st.name if st else f"Student #{wr.student_id}",
+                        "register_number": st.register_number if st else "",
+                        "year": wr.year,
+                        "section": wr.section,
+                        "leetcode_username": st.leetcode_username if st else "",
+                        "newly_solved": wr.solved_this_week,
+                        "submissions": wr.submissions_this_week,
+                        "easy_solved": wr.easy,
+                        "medium_solved": wr.medium,
+                        "hard_solved": wr.hard,
+                        "total_solved": latest_total,
+                        "baseline": wr.baseline_type,
+                    }
+                )
+            has_estimated = any(e["baseline"] == "estimated_from_recent" for e in entries)
+            return {
+                "week_start": monday_date.isoformat(),
+                "week_end": sunday_date.isoformat(),
+                "has_estimated": has_estimated,
+                "is_frozen": True,
+                "entries": entries,
+            }
 
     query = (
         db.query(Student)
@@ -252,6 +319,7 @@ def get_weekly_leaderboard(
         "week_start": monday_date.isoformat(),
         "week_end": sunday_date.isoformat(),
         "has_estimated": has_estimated,
+        "is_frozen": False,
         "entries": entries,
     }
 
@@ -341,8 +409,32 @@ def get_last_refresh_meta(db: Session) -> Dict[str, Any]:
     }
 
 
-def get_overview(db: Session, year: Optional[int] = None) -> Dict[str, Any]:
+def get_overview(db: Session, year: Optional[int] = None, week_param: str = "current") -> Dict[str, Any]:
     """Department or year-filtered summary metrics."""
+    monday_date, sunday_date, week_start_utc, week_end_utc = resolve_week_param(week_param)
+    current_monday, _, _, _ = get_week_bounds(datetime.now(IST).date())
+
+    if monday_date < current_monday:
+        sq = db.query(WeeklySummary).filter(WeeklySummary.week_start == monday_date)
+        if year is not None:
+            sq = sq.filter(WeeklySummary.year == year)
+        frozen_sums = sq.all()
+        if frozen_sums:
+            refresh_meta = get_last_refresh_meta(db)
+            return {
+                "total_students": sum(ws.students_count for ws in frozen_sums),
+                "total_solved_this_week": sum(ws.total_solved for ws in frozen_sums),
+                "total_submissions_this_week": sum(ws.total_submissions for ws in frozen_sums),
+                "active_students_this_week": sum(ws.active_students for ws in frozen_sums),
+                "is_frozen": True,
+                "week_start": monday_date.isoformat(),
+                "week_end": sunday_date.isoformat(),
+                "last_updated": refresh_meta["last_updated"],
+                "last_refreshed_by": refresh_meta["last_refreshed_by"],
+                "is_stale": refresh_meta["is_stale"],
+                "siragu_slogan": SIRAGU_SLOGAN,
+            }
+
     query = (
         db.query(Student)
         .options(joinedload(Student.snapshots))
@@ -352,7 +444,6 @@ def get_overview(db: Session, year: Optional[int] = None) -> Dict[str, Any]:
         query = query.filter(Student.year == year)
     students = query.all()
 
-    monday_date, sunday_date, week_start_utc, week_end_utc = get_week_bounds()
     prev_mon, prev_sun, prev_start_utc, prev_end_utc = get_week_bounds(monday_date - timedelta(days=7))
     sub_map = _get_weekly_submission_map(db, monday_date, sunday_date)
     prev_sub_map = _get_weekly_submission_map(db, prev_mon, prev_sun)
