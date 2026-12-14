@@ -26,6 +26,7 @@ function isRowStale(isoString) {
 function renderFilterChips() {
   const years = [
     { val: "", label: "All" },
+    { val: "1", label: "1st Year" },
     { val: "2", label: "2nd Year" },
     { val: "3", label: "3rd Year" },
   ];
@@ -44,6 +45,9 @@ function renderFilterChips() {
     { val: "A", label: "A" },
     { val: "B", label: "B" },
     { val: "C", label: "C" },
+    { val: "D", label: "D" },
+    { val: "E", label: "E" },
+    { val: "F", label: "F" },
   ];
   document.getElementById("section-chips").innerHTML = sections
     .map((s) => {

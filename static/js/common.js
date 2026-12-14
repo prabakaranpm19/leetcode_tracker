@@ -208,8 +208,10 @@ function renderNavbar(activePage) {
 
   const links = [
     { href: "/", key: "home", label: "Home" },
+    { href: "/year/1", key: "year1", label: "1st Year" },
     { href: "/year/2", key: "year2", label: "2nd Year" },
     { href: "/year/3", key: "year3", label: "3rd Year" },
+    { href: "/reports", key: "reports", label: "Monthly Reports" },
     { href: "/students", key: "students", label: "Students" },
     { href: "/admin", key: "admin", label: "Admin" },
   ];

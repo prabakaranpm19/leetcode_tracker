@@ -15,6 +15,7 @@ function detectYearFromUrl() {
 }
 
 function getOrdinalYear(y) {
+  if (y === 1) return "1st Year";
   if (y === 2) return "2nd Year";
   if (y === 3) return "3rd Year";
   return `Year ${y}`;
@@ -39,12 +40,22 @@ function formatWeekRangeLabel(startIso, endIso) {
 }
 
 function renderSectionChips() {
-  const sections = [
-    { val: "all", label: "All" },
-    { val: "A", label: "A" },
-    { val: "B", label: "B" },
-    { val: "C", label: "C" },
-  ];
+  const sections = selectedYear === 1
+    ? [
+        { val: "all", label: "All" },
+        { val: "A", label: "A" },
+        { val: "B", label: "B" },
+        { val: "C", label: "C" },
+        { val: "D", label: "D" },
+        { val: "E", label: "E" },
+        { val: "F", label: "F" },
+      ]
+    : [
+        { val: "all", label: "All" },
+        { val: "A", label: "A" },
+        { val: "B", label: "B" },
+        { val: "C", label: "C" },
+      ];
   document.getElementById("section-chips").innerHTML = sections
     .map((s) => {
       const active = selectedSection === s.val;
@@ -108,7 +119,11 @@ function renderRankBadge(rank) {
 }
 
 function renderLeaderboardRows(data) {
-  document.getElementById("week-selector-label").textContent = formatWeekRangeLabel(data.week_start, data.week_end);
+  const labelEl = document.getElementById("week-selector-label");
+  const statusPill = data.is_frozen
+    ? `<span class="ml-2 inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-100 text-indigo-700 border border-indigo-200 dark:bg-indigo-950/60 dark:text-indigo-300 dark:border-indigo-800">Final</span>`
+    : `<span class="ml-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>Live</span>`;
+  labelEl.innerHTML = `${escapeHtml(formatWeekRangeLabel(data.week_start, data.week_end))}${statusPill}`;
   document.getElementById("next-week-btn").disabled = weekOffsetDays >= 0;
 
   const estBadge = document.getElementById("estimated-badge");
@@ -192,26 +207,26 @@ function renderLeaderboardRows(data) {
     .join("");
 }
 
+function getWeekParam() {
+  if (weekOffsetDays === -7) return "last";
+  if (weekOffsetDays < 0) return getWeekMondayDate(weekOffsetDays).toISOString().slice(0, 10);
+  return "current";
+}
+
 async function loadYearLeaderboard() {
-  let weekParam = "current";
-  if (weekOffsetDays === -7) {
-    weekParam = "last";
-  } else if (weekOffsetDays < 0) {
-    weekParam = getWeekMondayDate(weekOffsetDays).toISOString().slice(0, 10);
-  }
-  const url = `/api/leaderboard/weekly?year=${selectedYear}&section=${encodeURIComponent(selectedSection)}&week=${encodeURIComponent(weekParam)}&limit=10`;
-  const data = await apiGet(url);
+  const weekParam = getWeekParam();
+  const [overview, data] = await Promise.all([
+    apiGet(`/api/overview?year=${selectedYear}&week=${encodeURIComponent(weekParam)}`),
+    apiGet(`/api/leaderboard/weekly?year=${selectedYear}&section=${encodeURIComponent(selectedSection)}&week=${encodeURIComponent(weekParam)}&limit=10`),
+  ]);
+  renderYearStatStrip(overview);
   renderLeaderboardRows(data);
+  renderFooter(overview.last_updated);
 }
 
 async function loadYearPage() {
   try {
-    const [overview] = await Promise.all([
-      apiGet(`/api/overview?year=${selectedYear}`),
-      loadYearLeaderboard(),
-    ]);
-    renderYearStatStrip(overview);
-    renderFooter(overview.last_updated);
+    await loadYearLeaderboard();
   } catch (err) {
     const el = document.getElementById("error-banner");
     el.textContent = `Failed to load ${getOrdinalYear(selectedYear)} data: ${err.message}`;
@@ -225,7 +240,8 @@ document.addEventListener("DOMContentLoaded", () => {
   document.title = `${title} — LeetCode Tracker`;
   document.getElementById("year-page-title").textContent = title;
 
-  renderNavbar(selectedYear === 2 ? "year2" : "year3");
+  const navKey = selectedYear === 1 ? "year1" : selectedYear === 2 ? "year2" : "year3";
+  renderNavbar(navKey);
   renderFooter(null);
   renderSectionChips();
   loadYearPage();

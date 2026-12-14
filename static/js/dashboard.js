@@ -102,14 +102,16 @@ function renderTop3List(containerId, entries) {
 
 async function loadHomeData() {
   try {
-    const [overview, y2, y3] = await Promise.all([
+    const [overview, y1, y2, y3] = await Promise.all([
       apiGet("/api/overview"),
+      apiGet("/api/leaderboard/weekly?year=1&week=current&limit=3"),
       apiGet("/api/leaderboard/weekly?year=2&week=current&limit=3"),
       apiGet("/api/leaderboard/weekly?year=3&week=current&limit=3"),
     ]);
 
     document.getElementById("siragu-slogan-text").textContent = overview.siragu_slogan || "SIRAGU_SLOGAN_HERE";
     renderStatCards(overview);
+    renderTop3List("year1-top3", y1.entries);
     renderTop3List("year2-top3", y2.entries);
     renderTop3List("year3-top3", y3.entries);
     renderFooter(overview.last_updated);
