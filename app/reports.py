@@ -55,7 +55,7 @@ def get_weeks_for_month(month_str: str, belongs_to: Optional[str] = None) -> Lis
         mon, sun, _, _ = get_week_bounds(cursor)
         if mon not in seen:
             seen.add(mon)
-            anchor = sun if rule == "sunday" else mon
+            anchor = sun if rule in ("saturday", "sunday_end", "end") else mon
             if anchor.year == year_num and anchor.month == month_num:
                 weeks.append((mon, sun))
         cursor += timedelta(days=1)
@@ -590,7 +590,7 @@ def auto_generate_completed_months(db: Session, belongs_to: Optional[str] = None
     rule = (belongs_to or WEEK_BELONGS_TO).strip().lower()
     candidate_months = set()
     for (mon,) in frozen_weeks:
-        anchor = mon + timedelta(days=6) if rule == "sunday" else mon
+        anchor = mon + timedelta(days=6) if rule in ("saturday", "sunday_end", "end") else mon
         candidate_months.add(f"{anchor.year:04d}-{anchor.month:02d}")
 
     generated: List[str] = []

@@ -31,12 +31,12 @@ async def _scheduled_fetch_job() -> None:
 
 
 async def _week_close_fetch_job() -> None:
-    logger.info("Sunday 23:30 IST week-close fetch job triggered.")
+    logger.info("Saturday 23:30 IST week-close fetch job triggered.")
     await run_fetch_all(trigger="week_close")
 
 
 def _freeze_last_week_job() -> None:
-    logger.info("Monday 00:30 IST weekly freeze job triggered.")
+    logger.info("Sunday 00:30 IST weekly freeze job triggered.")
     db = SessionLocal()
     try:
         last_week_date = datetime.now(IST).date() - timedelta(days=7)
@@ -88,7 +88,7 @@ def start_scheduler() -> None:
         )
         scheduler.add_job(
             _week_close_fetch_job,
-            trigger=CronTrigger(day_of_week="sun", hour=23, minute=30, timezone=IST),
+            trigger=CronTrigger(day_of_week="sat", hour=23, minute=30, timezone=IST),
             id=WEEK_CLOSE_JOB_ID,
             replace_existing=True,
             max_instances=1,
@@ -96,7 +96,7 @@ def start_scheduler() -> None:
         )
         scheduler.add_job(
             _freeze_last_week_job,
-            trigger=CronTrigger(day_of_week="mon", hour=0, minute=30, timezone=IST),
+            trigger=CronTrigger(day_of_week="sun", hour=0, minute=30, timezone=IST),
             id=FREEZE_JOB_ID,
             replace_existing=True,
             max_instances=1,

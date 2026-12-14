@@ -18,7 +18,7 @@ SIRAGU_SLOGAN: str = os.getenv(
     "SIRAGU_SLOGAN",
     "Skills, Innovation, Research, Artificial Intelligence, Global Competence, and University Credits",
 )
-WEEK_BELONGS_TO: str = os.getenv("WEEK_BELONGS_TO", "monday").strip().lower()
+WEEK_BELONGS_TO: str = os.getenv("WEEK_BELONGS_TO", "sunday").strip().lower()
 
 _legacy_hours = os.getenv("FETCH_INTERVAL_HOURS")
 _default_minutes = str(int(_legacy_hours) * 60) if _legacy_hours and not os.getenv("FETCH_INTERVAL_MINUTES") else "60"

@@ -26,7 +26,7 @@ function renderStatCards(overview) {
       label: "Submissions This Week",
       val: overview.total_submissions_this_week,
       prefix: "",
-      sub: "Mon–Sun (IST)",
+      sub: "Sun–Sat (IST)",
       accent: "text-amber-600 dark:text-amber-400",
     },
   ];

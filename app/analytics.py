@@ -19,14 +19,15 @@ def ensure_utc(dt: datetime) -> datetime:
 
 
 def get_week_bounds(ref_date: Optional[date] = None) -> Tuple[date, date, datetime, datetime]:
-    """Return (monday_date, sunday_date, week_start_utc, week_end_utc) for IST week."""
+    """Return (sunday_date, saturday_date, week_start_utc, week_end_utc) for Sunday-Saturday IST week."""
     if ref_date is None:
         ref_date = datetime.now(IST).date()
-    monday_date = ref_date - timedelta(days=ref_date.weekday())
-    sunday_date = monday_date + timedelta(days=6)
-    week_start_ist = datetime.combine(monday_date, time.min, tzinfo=IST)
-    week_end_ist = datetime.combine(sunday_date, time(23, 59, 59, 999999), tzinfo=IST)
-    return monday_date, sunday_date, week_start_ist.astimezone(timezone.utc), week_end_ist.astimezone(timezone.utc)
+    days_since_sunday = (ref_date.weekday() + 1) % 7
+    sunday_date = ref_date - timedelta(days=days_since_sunday)
+    saturday_date = sunday_date + timedelta(days=6)
+    week_start_ist = datetime.combine(sunday_date, time.min, tzinfo=IST)
+    week_end_ist = datetime.combine(saturday_date, time(23, 59, 59, 999999), tzinfo=IST)
+    return sunday_date, saturday_date, week_start_ist.astimezone(timezone.utc), week_end_ist.astimezone(timezone.utc)
 
 
 def resolve_week_param(week_param: str = "current") -> Tuple[date, date, datetime, datetime]:

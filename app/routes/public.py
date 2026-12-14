@@ -1,11 +1,14 @@
 """Public API routes for dashboard analytics, year-wise leaderboards, student profiles, and faculty refresh."""
 
+import io
 import json
 from pathlib import Path
 from typing import Optional
 
 from fastapi import APIRouter, Depends, Header, HTTPException, Query, status
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, StreamingResponse
+from openpyxl import Workbook
+from openpyxl.styles import Font, PatternFill
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
@@ -177,6 +180,87 @@ def api_students(
         order=order,
         page=page,
         page_size=page_size,
+    )
+
+
+@router.get("/students/export/xlsx")
+def api_export_students_xlsx(
+    search: str = Query(""),
+    year: Optional[int] = Query(None, ge=1, le=5),
+    section: str = Query(""),
+    sort: str = Query("total_solved"),
+    order: str = Query("desc"),
+    db: Session = Depends(get_db),
+):
+    data = get_paginated_students(
+        db,
+        search=search,
+        year=year,
+        section=section,
+        sort=sort,
+        order=order,
+        page=1,
+        page_size=2000,
+    )
+    rows = data.get("items", [])
+
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "Students"
+    headers = [
+        "Name",
+        "Register Number",
+        "Year",
+        "Section",
+        "LeetCode Username",
+        "Total Solved",
+        "Easy",
+        "Medium",
+        "Hard",
+        "Solved This Week",
+        "Submissions This Week",
+        "Streak",
+        "Fetch Status",
+    ]
+    ws.append(headers)
+    hdr_fill = PatternFill(start_color="4F46E5", end_color="4F46E5", fill_type="solid")
+    hdr_font = Font(color="FFFFFF", bold=True)
+    for cell in ws[1]:
+        cell.fill = hdr_fill
+        cell.font = hdr_font
+
+    for r in rows:
+        ws.append(
+            [
+                r["name"],
+                str(r["register_number"]),
+                r["year"],
+                r["section"],
+                r["leetcode_username"],
+                r["total_solved"],
+                r["easy_solved"],
+                r["medium_solved"],
+                r["hard_solved"],
+                r["newly_solved_this_week"],
+                r["submissions_this_week"],
+                r["streak"],
+                r["fetch_status"],
+            ]
+        )
+        # Keep register_number as text
+        ws.cell(row=ws.max_row, column=2).number_format = "@"
+
+    for col in ws.columns:
+        max_len = max((len(str(c.value or "")) for c in col), default=10)
+        ws.column_dimensions[col[0].column_letter].width = min(max(max_len + 3, 12), 36)
+
+    buf = io.BytesIO()
+    wb.save(buf)
+    buf.seek(0)
+    return StreamingResponse(
+        buf,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": 'attachment; filename="leetcode_students_export.xlsx"'},
     )
 
 

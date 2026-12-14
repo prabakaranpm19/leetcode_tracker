@@ -199,50 +199,17 @@ async function loadStudents() {
   }
 }
 
-async function exportFilteredCsv() {
+function exportFilteredExcel() {
   const params = new URLSearchParams({
     sort: state.sort,
     order: state.order,
-    page: "1",
-    page_size: "250",
   });
   if (state.search) params.set("search", state.search);
   if (state.year) params.set("year", state.year);
   if (state.section) params.set("section", state.section);
 
-  try {
-    const data = await apiGet(`/api/students?${params.toString()}`);
-    const rows = data.items || [];
-    const headers = ["name", "register_number", "year", "section", "leetcode_username", "total_solved", "easy", "medium", "hard", "newly_solved_this_week", "submissions_this_week", "streak", "fetch_status"];
-    const csvLines = [headers.join(",")];
-    for (const r of rows) {
-      csvLines.push([
-        `"${String(r.name).replace(/"/g, '""')}"`,
-        r.register_number,
-        r.year,
-        r.section,
-        r.leetcode_username,
-        r.total_solved,
-        r.easy_solved,
-        r.medium_solved,
-        r.hard_solved,
-        r.newly_solved_this_week,
-        r.submissions_this_week,
-        r.streak,
-        r.fetch_status,
-      ].join(","));
-    }
-    const blob = new Blob([csvLines.join("\n")], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "leetcode_students_export.csv";
-    a.click();
-    URL.revokeObjectURL(url);
-    showToast(`Exported ${rows.length} student(s) to CSV`, "success");
-  } catch (err) {
-    showToast(`Export failed: ${err.message}`, "error");
-  }
+  window.location.href = `/api/students/export/xlsx?${params.toString()}`;
+  showToast("Downloading Excel export...", "success");
 }
 
 /* --- Numbers-Only Slide-over Student Drawer (No Charts) --- */

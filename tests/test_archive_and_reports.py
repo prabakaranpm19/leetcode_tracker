@@ -37,27 +37,27 @@ def test_freeze_no_overwrite_and_immutability_after_later_snapshots():
     db.add_all([s1, s2])
     db.flush()
 
-    # Week: 2026-11-30 (Mon) to 2026-12-06 (Sun)
+    # Week: 2026-11-29 (Sun) to 2026-12-05 (Sat)
     db.add_all([
-        Snapshot(student_id=s1.id, fetched_at=_ist_to_utc(2026, 11, 29, 23, 0), total_solved=10, easy_solved=8, medium_solved=2, hard_solved=0),
-        Snapshot(student_id=s1.id, fetched_at=_ist_to_utc(2026, 12, 6, 23, 30), total_solved=20, easy_solved=14, medium_solved=5, hard_solved=1),
-        Snapshot(student_id=s2.id, fetched_at=_ist_to_utc(2026, 11, 29, 23, 0), total_solved=5, easy_solved=5, medium_solved=0, hard_solved=0),
-        Snapshot(student_id=s2.id, fetched_at=_ist_to_utc(2026, 12, 6, 23, 30), total_solved=8, easy_solved=8, medium_solved=0, hard_solved=0),
+        Snapshot(student_id=s1.id, fetched_at=_ist_to_utc(2026, 11, 28, 23, 0), total_solved=10, easy_solved=8, medium_solved=2, hard_solved=0),
+        Snapshot(student_id=s1.id, fetched_at=_ist_to_utc(2026, 12, 5, 23, 30), total_solved=20, easy_solved=14, medium_solved=5, hard_solved=1),
+        Snapshot(student_id=s2.id, fetched_at=_ist_to_utc(2026, 11, 28, 23, 0), total_solved=5, easy_solved=5, medium_solved=0, hard_solved=0),
+        Snapshot(student_id=s2.id, fetched_at=_ist_to_utc(2026, 12, 5, 23, 30), total_solved=8, easy_solved=8, medium_solved=0, hard_solved=0),
     ])
     db.commit()
 
-    res1 = freeze_week(db, date(2026, 11, 30), force=False)
+    res1 = freeze_week(db, date(2026, 11, 29), force=False)
     assert res1["status"] == "frozen"
 
     # Attempt to freeze again without force -> skipped
-    res_skip = freeze_week(db, date(2026, 11, 30), force=False)
+    res_skip = freeze_week(db, date(2026, 11, 29), force=False)
     assert res_skip["status"] == "skipped"
 
     # Add later snapshots in the following week and even backdated/late snapshot; frozen result stays unchanged
-    db.add(Snapshot(student_id=s2.id, fetched_at=_ist_to_utc(2026, 12, 7, 10, 0), total_solved=100, easy_solved=80, medium_solved=15, hard_solved=5))
+    db.add(Snapshot(student_id=s2.id, fetched_at=_ist_to_utc(2026, 12, 6, 10, 0), total_solved=100, easy_solved=80, medium_solved=15, hard_solved=5))
     db.commit()
 
-    lb = get_weekly_leaderboard(db, week_param="2026-11-30", year=1)
+    lb = get_weekly_leaderboard(db, week_param="2026-11-29", year=1)
     assert lb["is_frozen"] is True
     assert lb["entries"][0]["name"] == "Alice"
     assert lb["entries"][0]["newly_solved"] == 10
@@ -80,18 +80,18 @@ def test_backfill_freezes_past_completed_weeks():
 
     outcomes = backfill_frozen_weeks(db)
     frozen_starts = [o["week_start"] for o in outcomes if o["status"] == "frozen"]
-    assert "2026-11-23" in frozen_starts
-    assert "2026-11-30" in frozen_starts
+    assert "2026-11-22" in frozen_starts
+    assert "2026-11-29" in frozen_starts
 
 
-def test_month_assignment_monday_rule():
-    # Dec 2026: Nov 30 (Mon) - Dec 6 (Sun) belongs to November, NOT December.
-    # Dec 28 (Mon) - Jan 3 (Sun) belongs to December!
-    nov_weeks = get_weeks_for_month("2026-11", belongs_to="monday")
-    dec_weeks = get_weeks_for_month("2026-12", belongs_to="monday")
-    assert (date(2026, 11, 30), date(2026, 12, 6)) in nov_weeks
-    assert (date(2026, 11, 30), date(2026, 12, 6)) not in dec_weeks
-    assert (date(2026, 12, 28), date(2027, 1, 3)) in dec_weeks
+def test_month_assignment_sunday_start_rule():
+    # Sun-Sat weeks: Nov 29 (Sun) - Dec 5 (Sat) belongs to November, NOT December.
+    # Dec 27 (Sun) - Jan 2 (Sat) belongs to December!
+    nov_weeks = get_weeks_for_month("2026-11", belongs_to="sunday")
+    dec_weeks = get_weeks_for_month("2026-12", belongs_to="sunday")
+    assert (date(2026, 11, 29), date(2026, 12, 5)) in nov_weeks
+    assert (date(2026, 11, 29), date(2026, 12, 5)) not in dec_weeks
+    assert (date(2026, 12, 27), date(2027, 1, 2)) in dec_weeks
 
 
 def test_monthly_top10_most_consistent_and_complete_check(tmp_path: Path, monkeypatch):
@@ -178,3 +178,14 @@ def test_year1_2_3_and_section_filter_keep_ranking_rules():
 
     lb_y1_a = get_weekly_leaderboard(db, week_param="current", year=1, section="A")
     assert [e["name"] for e in lb_y1_a["entries"]] == ["Y1A"]
+
+
+def test_students_excel_export_endpoint():
+    from fastapi.testclient import TestClient
+    from app.main import app
+
+    client = TestClient(app)
+    res = client.get("/api/students/export/xlsx")
+    assert res.status_code == 200
+    assert "spreadsheetml.sheet" in res.headers.get("content-type", "")
+    assert res.content[:2] == b"PK"  # Valid XLSX (ZIP) header

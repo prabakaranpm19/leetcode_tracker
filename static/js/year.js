@@ -21,13 +21,12 @@ function getOrdinalYear(y) {
   return `Year ${y}`;
 }
 
-function getWeekMondayDate(offsetDays) {
+function getWeekStartDate(offsetDays) {
   const now = new Date();
   const istStr = now.toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
   const base = new Date(`${istStr}T00:00:00`);
-  const day = base.getDay();
-  const diffToMon = (day + 6) % 7;
-  base.setDate(base.getDate() - diffToMon + offsetDays);
+  const diffToSun = base.getDay(); // Sunday = 0
+  base.setDate(base.getDate() - diffToSun + offsetDays);
   return base;
 }
 
@@ -209,7 +208,7 @@ function renderLeaderboardRows(data) {
 
 function getWeekParam() {
   if (weekOffsetDays === -7) return "last";
-  if (weekOffsetDays < 0) return getWeekMondayDate(weekOffsetDays).toISOString().slice(0, 10);
+  if (weekOffsetDays < 0) return getWeekStartDate(weekOffsetDays).toISOString().slice(0, 10);
   return "current";
 }
 
