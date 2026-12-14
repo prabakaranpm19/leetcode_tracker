@@ -14,7 +14,10 @@ DATABASE_URL: str = os.getenv("DATABASE_URL", f"sqlite:///{BASE_DIR / 'data' / '
 ADMIN_PASSWORD: str = os.getenv("ADMIN_PASSWORD", "admin123")
 FACULTY_PIN: str = os.getenv("FACULTY_PIN", "1234")
 SESSION_SECRET: str = os.getenv("SESSION_SECRET", "dev-secret-change-me")
-SIRAGU_SLOGAN: str = os.getenv("SIRAGU_SLOGAN", "SIRAGU_SLOGAN_HERE")
+SIRAGU_SLOGAN: str = os.getenv(
+    "SIRAGU_SLOGAN",
+    "Skills, Innovation, Research, Artificial Intelligence, Global Competence, and University Credits",
+)
 WEEK_BELONGS_TO: str = os.getenv("WEEK_BELONGS_TO", "monday").strip().lower()
 
 _legacy_hours = os.getenv("FETCH_INTERVAL_HOURS")
